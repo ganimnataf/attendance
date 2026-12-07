@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>נוכחות</title>
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-title" content="נוכחות">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Cpath d='M27 52l15 15 32-34' stroke='white' stroke-width='11' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f3f4f6; color: #111827; padding-bottom: 96px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; background: #fff;
+    padding: 14px 16px 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .top { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-size: 22px; margin: 0; }
+  .date { color: #6b7280; font-size: 14px; }
+  .counter { margin-top: 6px; font-size: 16px; }
+  .counter b { color: #15803d; }
+  .tools { display: flex; gap: 8px; margin-top: 10px; }
+  .tools button {
+    flex: 1; padding: 10px; font-size: 15px; border-radius: 10px;
+    border: 1px solid #d1d5db; background: #fff; color: #374151;
+  }
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px 2px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; padding: 9px 16px; font-size: 16px; border-radius: 999px;
+    border: 1px solid #d1d5db; background: #fff; color: #374151; white-space: nowrap;
+  }
+  .chip.sel { background: #1f2937; border-color: #1f2937; color: #fff; }
+  .chip .ok { color: #22c55e; margin-inline-start: 4px; }
+  .banner {
+    background: #fef3c7; color: #92400e; font-size: 14px; text-align: center;
+    padding: 6px; margin-top: 10px; border-radius: 8px;
+  }
+  .list { padding: 8px 12px; display: grid; gap: 5px; }
+  .kid {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 9px 12px; font-size: 17px; text-align: right;
+    background: #fff; border: 2px solid #e5e7eb; border-radius: 10px;
+    color: #111827; user-select: none;
+  }
+  .kid .box {
+    width: 24px; height: 24px; border-radius: 6px; border: 2px solid #d1d5db;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #fff; flex: none;
+  }
+  .kid.present { border-color: #22c55e; background: #f0fdf4; }
+  .kid.present .box { background: #22c55e; border-color: #22c55e; }
+  footer {
+    position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 16px 20px;
+    background: linear-gradient(to top, #f3f4f6 70%, rgba(243,244,246,0));
+  }
+  .primary {
+    width: 100%; padding: 18px; font-size: 20px; font-weight: 600;
+    border: none; border-radius: 14px; background: #2563eb; color: #fff;
+  }
+  .primary:disabled { background: #93c5fd; }
+  .secondary {
+    width: 100%; padding: 16px; font-size: 18px; border-radius: 14px;
+    border: 1px solid #d1d5db; background: #fff; color: #374151; margin-top: 8px;
+  }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 10;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .sheet {
+    background: #fff; width: 100%; max-width: 560px; border-radius: 18px 18px 0 0;
+    padding: 20px 16px 24px; max-height: 85vh; overflow-y: auto;
+  }
+  .sheet h2 { margin: 0 0 10px; font-size: 20px; }
+  .sheet ul { margin: 8px 0 16px; padding-right: 22px; font-size: 18px; line-height: 1.6; }
+  .phone-row { margin: 0 0 16px; }
+  .phone-row label { display: block; font-size: 15px; color: #4b5563; margin-bottom: 6px; }
+  .phone-row input {
+    width: 100%; padding: 12px; font-size: 18px; border: 1px solid #d1d5db; border-radius: 10px;
+    direction: ltr; text-align: right;
+  }
+  .phone-row .hint { font-size: 13px; color: #6b7280; margin-top: 4px; }
+  .msg { text-align: center; padding: 60px 20px; font-size: 18px; color: #6b7280; }
+  .done { text-align: center; padding: 40px 20px; }
+  .done .big { font-size: 56px; }
+  .done h2 { margin: 8px 0 16px; }
+  .done .line { font-size: 18px; margin: 6px 0; }
+  .err { color: #b91c1c; }
+  .done ul { text-align: right; display: inline-block; }
+</style>
+</head>
+<body>
+
+<div id="app"><div class="msg">טוען…</div></div>
+
+<div class="overlay" id="confirm">
+  <div class="sheet">
+    <h2 id="confirmTitle"></h2>
+    <ul id="confirmList"></ul>
+    <div class="phone-row" id="phoneRow">
+      <label for="contactPhone">מספר לבירורים (מצורף להודעה)</label>
+      <input type="tel" id="contactPhone" inputmode="tel" autocomplete="off">
+      <div class="hint">לשנות רק אם צריך, למשל כשיש מחליף/ה</div>
+    </div>
+    <button class="primary" id="confirmSend">שלח</button>
+    <button class="secondary" id="confirmCancel">ביטול</button>
+  </div>
+</div>
+
+<script>
+  // ===== Setting: paste your Apps Script "Web app URL" (ends in /exec) between the quotes =====
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwht1d9Qv9WVVweC-NUTQ10qH5_Thb_vbXNKbFzCi8tf6EbVs_MINVu-pjRQdDrLjOoUQ/exec';
+  // ==============================================================================================
+
+  const ACCESS_KEY = new URLSearchParams(location.search).get('key') || '';
+
+  // Talks to the Apps Script with plain web requests that carry no Google cookies,
+  // so the phone's signed-in Google accounts can't interfere.
+  function apiCall(action, payload) {
+    if (!/^https:\/\/script\.google\.com\/.*\/exec$/.test(API_URL)) {
+      return Promise.reject(new Error('API_URL לא הוגדר בקובץ index.html'));
+    }
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      credentials: 'omit',
+      body: JSON.stringify(Object.assign({ action: action }, payload)),
+    })
+      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(r.error); return r.result; });
+  }
+
+  // Same interface as google.script.run, so the rest of the page is identical to the Apps Script version.
+  const google = { script: { run: (function () {
+    function runner(onOk, onFail) {
+      const call = p => p.then(onOk || function () {}, err => (onFail || console.error)(err));
+      return {
+        withSuccessHandler: f => runner(f, onFail),
+        withFailureHandler: f => runner(onOk, f),
+        getStudents: key => call(apiCall('getStudents', { key: key })),
+        submitAttendance: (key, shownNames, presentNames, contactPhone) =>
+          call(apiCall('submitAttendance', { key: key, shownNames: shownNames, presentNames: presentNames, contactPhone: contactPhone })),
+      };
+    }
+    return runner();
+  })() } };
+
+  let students = [];          // [{name, town}]
+  let mode = 'dummy';
+  let doneToday = new Set();  // names already submitted today
+  let town = null;            // null = all towns
+  let contactPhone = null;    // number added to the message; default comes from the Settings tab
+  const present = new Set();
+  const NO_TOWN = 'ללא יישוב';
+
+  const app = document.getElementById('app');
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function todayHe() {
+    return new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' });
+  }
+
+  function townOf(s) { return s.town || NO_TOWN; }
+
+  function towns() {
+    const t = [];
+    students.forEach(s => { if (!t.includes(townOf(s))) t.push(townOf(s)); });
+    return t;
+  }
+
+  function shown() {
+    return town === null ? students : students.filter(s => townOf(s) === town);
+  }
+
+  function load() {
+    app.innerHTML = '<div class="msg">טוען…</div>';
+    google.script.run
+      .withSuccessHandler(res => {
+        students = res.students;
+        mode = res.mode;
+        doneToday = new Set(res.doneToday || []);
+        if (contactPhone === null) contactPhone = res.contactPhone || '';
+        const names = new Set(students.map(s => s.name));
+        Array.from(present).forEach(n => { if (!names.has(n)) present.delete(n); });
+        if (town !== null && !towns().includes(town)) town = null;
+        renderList();
+      })
+      .withFailureHandler(showError)
+      .getStudents(ACCESS_KEY);
+  }
+
+  function chipsHtml() {
+    const t = towns();
+    if (t.length < 2) return '';
+    const allDone = s => s.length && s.every(x => doneToday.has(x.name));
+    const chip = (label, value, list) =>
+      `<button class="chip ${town === value ? 'sel' : ''}" data-town="${value === null ? '' : esc(value)}" data-all="${value === null}">
+        ${esc(label)}${allDone(list) ? '<span class="ok">✓</span>' : ''}</button>`;
+    return `<div class="chips" id="chips">
+      ${chip('כולם', null, students)}
+      ${t.map(x => chip(x, x, students.filter(s => townOf(s) === x))).join('')}
+    </div>`;
+  }
+
+  function renderList() {
+    if (!students.length) {
+      app.innerHTML = '<div class="msg">אין תלמידים ברשימה</div>';
+      return;
+    }
+    const list = shown();
+    app.innerHTML = `
+      <header>
+        <div class="top"><h1>נוכחות</h1><span class="date">${esc(todayHe())}</span></div>
+        ${chipsHtml()}
+        <div class="counter" id="counter"></div>
+        <div class="tools">
+          <button id="allBtn">סמן את כולם</button>
+          <button id="clearBtn">נקה</button>
+        </div>
+        ${mode === 'dummy' ? '<div class="banner">מצב בדיקה – הודעות לא נשלחות באמת</div>' : ''}
+      </header>
+      <div class="list" id="list">
+        ${list.map(s => `
+          <button class="kid" data-name="${esc(s.name)}"><span class="box">✓</span><span>${esc(s.name)}</span></button>
+        `).join('')}
+      </div>
+      <footer><button class="primary" id="sendBtn"></button></footer>
+    `;
+    document.getElementById('list').addEventListener('click', e => {
+      const b = e.target.closest('.kid');
+      if (!b) return;
+      const name = b.dataset.name;
+      present.has(name) ? present.delete(name) : present.add(name);
+      refresh();
+    });
+    const chips = document.getElementById('chips');
+    if (chips) chips.addEventListener('click', e => {
+      const c = e.target.closest('.chip');
+      if (!c) return;
+      town = c.dataset.all === 'true' ? null : c.dataset.town;
+      renderList();
+      window.scrollTo(0, 0);
+    });
+    document.getElementById('allBtn').onclick = () => { shown().forEach(s => present.add(s.name)); refresh(); };
+    document.getElementById('clearBtn').onclick = () => { shown().forEach(s => present.delete(s.name)); refresh(); };
+    document.getElementById('sendBtn').onclick = openConfirm;
+    refresh();
+  }
+
+  function absentList() { return shown().map(s => s.name).filter(n => !present.has(n)); }
+
+  function refresh() {
+    document.querySelectorAll('.kid').forEach(b => {
+      b.classList.toggle('present', present.has(b.dataset.name));
+    });
+    const total = shown().length;
+    const a = absentList().length;
+    document.getElementById('counter').innerHTML =
+      (town !== null ? `<b style="color:inherit">${esc(town)}</b> · ` : '') +
+      `נוכחים <b>${total - a}</b> מתוך ${total}` + (a ? ` · חסרים ${a}` : '');
+    document.getElementById('sendBtn').textContent = a ? `שלח (${a} חסרים)` : 'שלח – כולם נוכחים';
+  }
+
+  function openConfirm() {
+    const absent = absentList();
+    const where = town !== null ? `${town}: ` : '';
+    document.getElementById('confirmTitle').textContent = where + (absent.length
+      ? `תישלח הודעה להורים של ${absent.length} ילדים:`
+      : 'כל הילדים נוכחים. לשמור נוכחות?');
+    document.getElementById('confirmList').innerHTML = absent.map(n => `<li>${esc(n)}</li>`).join('');
+    document.getElementById('phoneRow').style.display = absent.length ? '' : 'none';
+    document.getElementById('contactPhone').value = contactPhone || '';
+    document.getElementById('confirmSend').textContent = absent.length ? 'שלח' : 'שמור';
+    document.getElementById('confirm').classList.add('show');
+  }
+
+  document.getElementById('confirmCancel').onclick = () =>
+    document.getElementById('confirm').classList.remove('show');
+
+  document.getElementById('confirmSend').onclick = () => {
+    contactPhone = document.getElementById('contactPhone').value.trim(); // kept for later sends in this visit
+    document.getElementById('confirm').classList.remove('show');
+    app.innerHTML = '<div class="msg">שולח…</div>';
+    google.script.run
+      .withSuccessHandler(showDone)
+      .withFailureHandler(showError)
+      .submitAttendance(ACCESS_KEY, shown().map(s => s.name), shown().map(s => s.name).filter(n => present.has(n)), contactPhone);
+  };
+
+  function showDone(r) {
+    const problems = r.failures.map(f => `<li>${esc(f.name)} (${esc(f.phone)})</li>`)
+      .concat(r.noPhone.map(n => `<li>${esc(n)} – אין מספר טלפון</li>`));
+    app.innerHTML = `
+      <div class="done">
+        <div class="big">${problems.length ? '⚠️' : '✅'}</div>
+        <h2>הנוכחות נשמרה${town !== null ? ' – ' + esc(town) : ''}</h2>
+        <div class="line">נוכחים: ${r.total - r.absent.length} מתוך ${r.total}</div>
+        <div class="line">הודעות שנשלחו: ${r.messagesOk}${r.mode === 'dummy' ? ' (בדיקה)' : ''}</div>
+        ${problems.length ? `<div class="line err">לא נשלח אל:</div><ul class="err">${problems.join('')}</ul>` : ''}
+        <button class="secondary" onclick="load()">חזרה לרשימה</button>
+      </div>`;
+  }
+
+  function showError(err) {
+    app.innerHTML = `<div class="msg err">שגיאה: ${esc(err && err.message || err)}<br><br>
+      <button class="secondary" onclick="load()">נסה שוב</button></div>`;
+  }
+
+  load();
+</script>
+</body>
+</html>
