@@ -152,6 +152,7 @@
     return runner();
   })() } };
 
+  const APP_VERSION = 2;       // shown in the header, to confirm which version is live
   let students = [];          // [{name, town}]
   let mode = 'dummy';
   let doneToday = new Set();  // names already submitted today
@@ -220,7 +221,7 @@
     const list = shown();
     app.innerHTML = `
       <header>
-        <div class="top"><h1>נוכחות</h1><span class="date">${esc(todayHe())}</span></div>
+        <div class="top"><h1>נוכחות</h1><span class="date">${esc(todayHe())} · גרסה ${APP_VERSION}</span></div>
         ${chipsHtml()}
         <div class="counter" id="counter"></div>
         <div class="tools">
