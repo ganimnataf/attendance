@@ -146,14 +146,32 @@
     if (!/^https:\/\/script\.google\.com\/.*\/exec$/.test(API_URL)) {
       return Promise.reject(new Error('API_URL לא הוגדר בקובץ index.html'));
     }
-    return fetch(API_URL, {
+    // Google occasionally fails a request (busy, timeout, an HTML error page instead of data).
+    // Those are retried automatically; real answers like "no access" are not.
+    // Loading is retried up to 3 times; sending once (safe: the server never messages a parent twice a day).
+    const tries = action === 'submitAttendance' ? 2 : 4;
+    const once = () => fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       credentials: 'omit',
       body: JSON.stringify(Object.assign({ action: action }, payload)),
     })
-      .then(r => r.json())
-      .then(r => { if (!r.ok) throw new Error(r.error); return r.result; });
+      .then(r => r.text())
+      .then(t => {
+        let r;
+        try { r = JSON.parse(t); } catch (e) { const err = new Error('שגיאת שרת זמנית'); err.transient = true; throw err; }
+        if (!r.ok) {
+          const err = new Error(r.error);
+          err.transient = /timed out|try again|too many|Service|Lock|זמני/i.test(r.error || '');
+          throw err;
+        }
+        return r.result;
+      }, e => { e.transient = true; throw e; }); // network error
+    const attempt = n => once().catch(err => {
+      if (!err.transient || n >= tries) throw err;
+      return new Promise(res => setTimeout(res, 800 * n)).then(() => attempt(n + 1));
+    });
+    return attempt(1);
   }
 
   // Same interface as google.script.run, so the rest of the page is identical to the Apps Script version.
