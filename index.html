@@ -56,6 +56,13 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 16px; color: #fff; flex: none;
   }
+  .kid .tag { margin-inline-start: auto; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .kid.sent { border-color: #f59e0b; background: #fffbeb; }
+  .kid.sent .tag { color: #b45309; }
+  .kid.failed { border-color: #ef4444; background: #fef2f2; }
+  .kid.failed .tag { color: #b91c1c; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; color: #4b5563; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 4px; }
   .kid.present { border-color: #22c55e; background: #f0fdf4; }
   .kid.present .box { background: #22c55e; border-color: #22c55e; }
   footer {
@@ -201,6 +208,7 @@
         students = res.students;
         mode = res.mode;
         doneToday = new Set(res.doneToday || []);
+        students.forEach(s => { if (s.present) present.add(s.name); }); // restore today's saved attendance
         if (contactPhone === null) contactPhone = res.contactPhone || '';
         const names = new Set(students.map(s => s.name));
         Array.from(present).forEach(n => { if (!names.has(n)) present.delete(n); });
@@ -235,6 +243,11 @@
         <div class="top"><h1>נוכחות</h1><span class="date">${esc(todayHe())}</span></div>
         ${chipsHtml()}
         <div class="counter" id="counter"></div>
+        ${students.some(s => s.msg) ? `<div class="legend">
+          <span><i style="background:#22c55e"></i>נוכח/ת</span>
+          <span><i style="background:#f59e0b"></i>נשלחה הודעה היום</span>
+          ${students.some(s => s.msg === 'failed') ? '<span><i style="background:#ef4444"></i>השליחה נכשלה</span>' : ''}
+        </div>` : ''}
         <div class="tools">
           <button id="allBtn">סמן את כולם</button>
           <button id="clearBtn">נקה</button>
@@ -243,7 +256,8 @@
       </header>
       <div class="list" id="list">
         ${list.map(s => `
-          <button class="kid" data-name="${esc(s.name)}"><span class="box">✓</span><span>${esc(s.name)}</span></button>
+          <button class="kid ${s.msg || ''}" data-name="${esc(s.name)}"><span class="box">✓</span><span>${esc(s.name)}</span>${
+            s.msg === 'sent' ? '<span class="tag">✉ נשלחה הודעה</span>' : s.msg === 'failed' ? '<span class="tag">⚠ לא נשלח</span>' : ''}</button>
         `).join('')}
       </div>
       <footer><button class="primary" id="sendBtn"></button></footer>
@@ -270,6 +284,11 @@
   }
 
   function absentList() { return shown().map(s => s.name).filter(n => !present.has(n)); }
+  // Absent children whose parents haven't already been messaged today.
+  function toMessageList() {
+    const sent = new Set(students.filter(s => s.msg === 'sent').map(s => s.name));
+    return absentList().filter(n => !sent.has(n));
+  }
 
   function refresh() {
     document.querySelectorAll('.kid').forEach(b => {
@@ -280,16 +299,19 @@
     document.getElementById('counter').innerHTML =
       (town !== null ? `<b style="color:inherit">${esc(town)}</b> · ` : '') +
       `נוכחים <b>${total - a}</b> מתוך ${total}` + (a ? ` · חסרים ${a}` : '');
-    document.getElementById('sendBtn').textContent = a ? `שלח (${a} חסרים)` : 'שלח – כולם נוכחים';
+    const m = toMessageList().length;
+    document.getElementById('sendBtn').textContent = m ? `שלח (${m} חסרים)` : (a ? 'שמור נוכחות' : 'שמור – כולם נוכחים');
   }
 
   function openConfirm() {
-    const absent = absentList();
+    const absent = toMessageList();
+    const already = absentList().filter(n => !absent.includes(n));
     const where = town !== null ? `${town}: ` : '';
     document.getElementById('confirmTitle').textContent = where + (absent.length
       ? `תישלח הודעה להורים של ${absent.length} ילדים:`
-      : 'כל הילדים נוכחים. לשמור נוכחות?');
-    document.getElementById('confirmList').innerHTML = absent.map(n => `<li>${esc(n)}</li>`).join('');
+      : (already.length ? 'לא יישלחו הודעות חדשות. לשמור נוכחות?' : 'כל הילדים נוכחים. לשמור נוכחות?'));
+    document.getElementById('confirmList').innerHTML = absent.map(n => `<li>${esc(n)}</li>`).join('') +
+      (already.length ? `<li style="list-style:none;margin-right:-22px;color:#b45309;font-size:15px">כבר קיבלו הודעה היום (לא תישלח שוב): ${already.map(esc).join(', ')}</li>` : '');
     document.getElementById('phoneRow').style.display = absent.length ? '' : 'none';
     document.getElementById('contactPhone').value = contactPhone || '';
     document.getElementById('confirmSend').textContent = absent.length ? 'שלח' : 'שמור';
@@ -318,6 +340,7 @@
         <h2>הנוכחות נשמרה${town !== null ? ' – ' + esc(town) : ''}</h2>
         <div class="line">נוכחים: ${r.total - r.absent.length} מתוך ${r.total}</div>
         <div class="line">הודעות שנשלחו: ${r.messagesOk}${r.mode === 'dummy' ? ' (בדיקה)' : ''}</div>
+        ${(r.skipped || []).length ? `<div class="line">כבר קיבלו הודעה היום: ${r.skipped.length}</div>` : ''}
         ${problems.length ? `<div class="line err">לא נשלח אל:</div><ul class="err">${problems.join('')}</ul>` : ''}
         <button class="secondary" onclick="load()">חזרה לרשימה</button>
       </div>`;
